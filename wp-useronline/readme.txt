@@ -2,16 +2,17 @@
 Contributors: GamerZ  
 Donate link: https://lesterchan.net/site/donation/  
 Tags: useronline, usersonline, wp-useronline, online, widget  
-Requires at least: 4.6  
-Tested up to: 6.7  
-Stable tag: 2.88.9  
-License: GPLv2 or later  
-License URI: http://www.gnu.org/licenses/gpl-2.0.html  
+Requires at least: 6.0  
+Tested up to: 7.0  
+Stable tag: 3.0.0  
+Requires PHP: 7.4  
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Enable you to display how many users are online on your Wordpress blog with detailed statistics.
+Enable you to display how many users are online on your WordPress site with detailed statistics.
 
 ## Description
-This plugin enables you to display how many users are online on your Wordpress site, with detailed statistics of where they are and who they are (Members/Guests/Search Bots).
+This plugin enables you to display how many users are online on your WordPress site, with detailed statistics of where they are and who they are (Members/Guests/Search Bots).
 
 ### Usage (With Widget)
 1. Go to `WP-Admin -> Appearance -> Widgets`
@@ -31,7 +32,7 @@ This plugin enables you to display how many users are online on your Wordpress s
 [https://github.com/lesterchan/wp-useronline](https://github.com/lesterchan/wp-useronline "https://github.com/lesterchan/wp-useronline")
 
 ### Credits
-* Plugin icon by [Freepik](http://www.freepik.com) from [Flaticon](http://www.flaticon.com)
+* Plugin icon by [Freepik](https://www.freepik.com) from [Flaticon](https://www.flaticon.com)
 
 ### Donations
 I spent most of my free time creating, updating, maintaining and supporting these plugins, if you really love my plugins and could spare me a couple of bucks, I will really appreciate it. If not feel free to use it without any obligations.
@@ -78,13 +79,66 @@ If you ARE NOT using nice permalinks, you need to go to `WP-Admin -> Settings ->
 <?php endif; ?>
 ~~~
 
-### Error on activation: "Parse error: syntax error, unexpected..."
+### Every visitor shows the same IP address
 
-Make sure your host is running PHP 5. The only foolproof way to do this is to add this line to wp-config.php (after the opening `<?php` tag):
+Your site is behind a reverse proxy or CDN — Cloudflare, a load balancer, nginx in
+front of Apache — so the address PHP sees is the proxy's, not the visitor's.
 
-`var_dump(PHP_VERSION);`
+The real address is in the `X-Forwarded-For` header, but WP-UserOnline ignores that
+header by default: any client can send it with any value, so trusting it blindly lets
+a visitor forge their address. Opt in only if a proxy you control actually sets it, by
+adding this to `wp-config.php` above the `/* That's all, stop editing! */` line:
+
+~~~
+define( 'USERONLINE_TRUST_PROXY', true );
+~~~
+
+If you need to decide at runtime — say, only trust it for requests arriving from your
+load balancer — use the filter instead:
+
+~~~
+add_filter( 'useronline_trust_proxy', function () {
+	return isset( $_SERVER['REMOTE_ADDR'] ) && '10.0.0.1' === $_SERVER['REMOTE_ADDR'];
+} );
+~~~
+
+With neither set, the plugin records `REMOTE_ADDR` — correct on a plain host, and the
+proxy's address behind one.
+
+### The plugin will not activate
+
+WP-UserOnline 3.0.0 requires WordPress 6.0 and PHP 7.4. WordPress checks both and
+refuses to activate the plugin on anything older, telling you which one is short.
+
+To see what your host is running, look at `Tools -> Site Health -> Info -> Server`, or
+install [WP-ServerInfo](https://wordpress.org/plugins/wp-serverinfo/).
+
+If you cannot upgrade, WP-UserOnline 2.88.9 is the last release supporting older
+versions.
 
 ## Changelog
+### 3.0.0
+* NEW: Dropped the bundled WP-SCB Framework. The plugin no longer ships ~3,600 lines of third party framework code and has no submodule.
+* NEW: Rewritten on WordPress core APIs: the Settings API for the options screen, WP_Widget for the widget, dbDelta plus a schema version for the table, and register_activation_hook for install.
+* NEW: Classes moved to includes/class-useronline-*.php, matching the folder structure in the Plugin Handbook and the class-*.php naming in the WordPress Coding Standards.
+* NEW: The refresh script is now vanilla JavaScript using fetch(). jQuery is no longer enqueued by this plugin at all.
+* NEW: Dropped useronline.dev.js. The script ships as a single readable useronline.js, which is under a kilobyte gzipped.
+* NEW: Requires WordPress 6.0 and PHP 7.4.
+* NEW: Tested up to WordPress 7.0.
+* NEW: Internal version markers moved inside the useronline option instead of their own rows, so the plugin owns fewer autoloaded options.
+* NEW: X-Forwarded-For is ignored unless the site opts in. Behind a reverse proxy or CDN, define USERONLINE_TRUST_PROXY as true, or use the useronline_trust_proxy filter, to keep recording visitor IPs instead of the proxy IP. See the FAQ.
+* NEW: PHPUnit test suite and GitHub Actions CI.
+* FIXED: A user browsing wp-admin no longer shows the previously listed user's page title, URL and referrer in place of their own.
+* FIXED: The Users Online Count widget never loaded the refresh script, so its number never updated. This affected earlier releases too.
+* FIXED: Restore Defaults cleared the Time Out field instead of resetting it to 300.
+* FIXED: Settings are re-sanitised on upgrade, not only when saved, so values stored by older versions are cleaned up.
+* FIXED: The upgrade marker could not be saved once the settings screen had been loaded, which made the sanitise step and the table check re-run on every request.
+* FIXED: The AJAX endpoint validates the requested mode before recording anything, and rejects page URLs that do not belong to this site.
+* FIXED: Page titles and names containing quotes or backslashes are no longer mangled when recorded.
+* FIXED: Uninstall on multisite used a deprecated function, stopped at 100 sites, and dropped the table once per option instead of once per site.
+* FIXED: Undefined array key warnings when no members are online and when REMOTE_ADDR is not set.
+* NOTE: Template tags, the [page_useronline] shortcode and all four filters are unchanged. Themes calling UserOnline_Core or UserOnline_Template directly will need updating.
+
 ### 2.88.9
 * FIXED: Check scbWidget exists first before loading scbWidget. Props @whiteshadow.
 
@@ -194,7 +248,7 @@ Make sure your host is running PHP 5. The only foolproof way to do this is to ad
 * added option to link user names to their author page
 * allow displaying online users from a different page than the current page
 * bundle language files
-* [more info](http://scribu.net/wordpress/wp-useronline/wu-2-70.html)
+* [more info](https://scribu.net/wordpress/wp-useronline/wu-2-70.html)
 
 ### 2.62 (2010-03-07)
 * fix integration with WP-Stats
