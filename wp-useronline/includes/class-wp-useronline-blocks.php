@@ -5,9 +5,7 @@
  * @package WP-UserOnline
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Registers the plugin's blocks and renders them.
@@ -77,7 +75,7 @@ class WP_UserOnline_Blocks {
 	}
 
 	/**
-	 * Hook block registration.
+	 * Hooks block registration.
 	 *
 	 * @return void
 	 */

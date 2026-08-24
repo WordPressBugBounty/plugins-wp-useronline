@@ -5,9 +5,7 @@
  * @package WP-UserOnline
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The two settings tabs, built on the Settings API.
@@ -53,13 +51,13 @@ class WP_UserOnline_Settings {
 	const SECTION_WPSTATS = 'wp_useronline_wpstats';
 
 	/**
-	 * Hook the settings up.
+	 * Hook registration.
 	 *
 	 * @return void
 	 */
 	public static function init() {
-		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
-		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_scripts' ) );
+		add_action( 'admin_init', array( __CLASS__, 'register' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
 	}
 
 	/**
@@ -82,7 +80,7 @@ class WP_UserOnline_Settings {
 	 *
 	 * @return void
 	 */
-	public static function register_settings() {
+	public static function register() {
 		$settings  = self::tab_bucket( WP_UserOnline_Admin::TAB_SETTINGS );
 		$templates = self::tab_bucket( WP_UserOnline_Admin::TAB_TEMPLATES );
 
@@ -209,7 +207,7 @@ class WP_UserOnline_Settings {
 	 *
 	 * @return void
 	 */
-	public static function enqueue_scripts( $hook_suffix ) {
+	public static function enqueue( $hook_suffix ) {
 		$screen_hook = WP_UserOnline_Admin::screen_hook();
 
 		if ( ! is_string( $hook_suffix ) || '' === $screen_hook || $screen_hook !== $hook_suffix ) {
@@ -437,14 +435,14 @@ class WP_UserOnline_Settings {
 		$templates = WP_UserOnline_Options::get( 'templates' );
 		?>
 		<div id="wp-useronline-template-useronline">
-			<p class="description">
-				<?php esc_html_e( 'Allowed variables:', 'wp-useronline' ); ?>
-				<?php echo wp_kses_post( self::token_list( array( '%USERS%', '%PAGE_URL%', '%MOSTONLINE_COUNT%', '%MOSTONLINE_DATE%' ) ) ); ?>
-			</p>
 			<textarea class="large-text code" rows="3"
 				name="<?php echo esc_attr( self::name( 'templates', 'useronline' ) ); ?>"
 				data-wp-useronline-default="<?php echo esc_attr( self::default_for( array( 'templates', 'useronline' ) ) ); ?>"
 			><?php echo esc_textarea( $templates['useronline'] ); ?></textarea>
+			<p class="description">
+				<?php esc_html_e( 'Allowed variables:', 'wp-useronline' ); ?>
+				<?php echo wp_kses_post( self::token_list( array( '%USERS%', '%PAGE_URL%', '%MOSTONLINE_COUNT%', '%MOSTONLINE_DATE%' ) ) ); ?>
+			</p>
 		</div>
 		<?php
 		self::restore_button( '#wp-useronline-template-useronline' );
@@ -481,14 +479,14 @@ class WP_UserOnline_Settings {
 		$id        = 'wp-useronline-template-' . $key;
 		?>
 		<div id="<?php echo esc_attr( $id ); ?>">
-			<p class="description">
-				<?php esc_html_e( 'Allowed variables:', 'wp-useronline' ); ?>
-				<?php echo wp_kses_post( self::token_list( array( '%USERS%', '%MEMBERS%', '%MEMBER_NAMES%', '%GUESTS_SEPARATOR%', '%GUESTS%', '%BOTS_SEPARATOR%', '%BOTS%' ) ) ); ?>
-			</p>
 			<textarea class="large-text code" rows="3"
 				name="<?php echo esc_attr( self::name( 'templates', $key, 'text' ) ); ?>"
 				data-wp-useronline-default="<?php echo esc_attr( self::default_for( array( 'templates', $key, 'text' ) ) ); ?>"
 			><?php echo esc_textarea( $template['text'] ); ?></textarea>
+			<p class="description">
+				<?php esc_html_e( 'Allowed variables:', 'wp-useronline' ); ?>
+				<?php echo wp_kses_post( self::token_list( array( '%USERS%', '%MEMBERS%', '%MEMBER_NAMES%', '%GUESTS_SEPARATOR%', '%GUESTS%', '%BOTS_SEPARATOR%', '%BOTS%' ) ) ); ?>
+			</p>
 
 			<?php foreach ( array( 'members', 'guests', 'bots' ) as $separator ) : ?>
 				<p>

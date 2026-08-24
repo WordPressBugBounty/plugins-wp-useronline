@@ -5,9 +5,7 @@
  * @package WP-UserOnline
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The WP-UserOnline menu, and the one screen underneath it.
@@ -69,13 +67,38 @@ class WP_UserOnline_Admin {
 	private static $screen_hook = '';
 
 	/**
-	 * Hook the screens up.
+	 * Hook registration.
 	 *
 	 * @return void
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'add_page' ) );
 		add_action( 'rightnow_end', array( __CLASS__, 'right_now' ) );
+		add_filter(
+			'plugin_action_links_' . plugin_basename( WP_USERONLINE_MAIN_FILE ),
+			array( __CLASS__, 'action_links' )
+		);
+	}
+
+	/**
+	 * Add a Settings link on the Plugins screen row.
+	 *
+	 * @param string[] $links Existing action links.
+	 * @return string[]
+	 */
+	public static function action_links( $links ) {
+		array_unshift(
+			$links,
+			sprintf(
+				'<a href="%s">%s</a>',
+				// The Settings tab, not the screen's default: somebody who
+				// clicked "Settings" came to change one, not to read the report.
+				esc_url( self::tab_url( self::TAB_SETTINGS ) ),
+				esc_html__( 'Settings', 'wp-useronline' )
+			)
+		);
+
+		return $links;
 	}
 
 	/**
@@ -114,11 +137,11 @@ class WP_UserOnline_Admin {
 	 */
 	public static function capability( $context = 'useronline' ) {
 		/**
-		 * Filter the capability a WP-UserOnline screen requires.
+		 * Filters the capability required to reach a WP-UserOnline screen.
 		 *
 		 * @since 4.0.0
 		 *
-		 * @param string $capability Capability name.
+		 * @param string $capability The required capability.
 		 * @param string $context    Which screen is asking.
 		 */
 		return (string) apply_filters( 'wp_useronline_capability', self::CAPABILITY, $context );

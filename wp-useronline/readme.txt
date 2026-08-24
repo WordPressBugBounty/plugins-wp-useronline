@@ -3,8 +3,8 @@ Contributors: GamerZ
 Donate link: https://lesterchan.net/site/donation/  
 Tags: useronline, usersonline, wp-useronline, online, widget  
 Requires at least: 6.8  
-Tested up to: 7.0  
-Stable tag: 4.0.0  
+Tested up to: 7.1  
+Stable tag: 4.0.1  
 Requires PHP: 8.2  
 License: GPLv2 or later  
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -169,6 +169,27 @@ add_filter( 'wp_useronline_capability', function ( $capability, $context ) {
 }, 10, 2 );
 ~~~
 
+### Can I change where an IP address links to?
+
+Yes. Each address in the detailed listing links to a lookup at
+[ipinfo.io](https://ipinfo.io/), which answers for IPv4 and IPv6 alike. Before 4.0.1 it
+went to a service that could not read an IPv6 address at all. To send it somewhere else,
+filter the URL — the address arrives raw as the second argument, so encode it however
+the service you pick wants it:
+
+~~~
+add_filter( 'wp_useronline_ip_lookup_url', function ( $url, $ip ) {
+	return 'https://who.is/whois-ip/ip-address/' . rawurlencode( $ip );
+}, 10, 2 );
+~~~
+
+Return an empty string to drop the link entirely and show the address as plain text,
+which is what to do if you would rather not hand a visitor's address to a third party:
+
+~~~
+add_filter( 'wp_useronline_ip_lookup_url', '__return_empty_string' );
+~~~
+
 ### Can I change the list of search bots?
 
 Yes. `wp_useronline_bots` filters the whole list, whose keys are the names shown in the
@@ -202,6 +223,12 @@ and PHP 7.4.
 4. The users-online page a visitor sees, from the shortcode
 
 ## Changelog
+### 4.0.1
+* NEW: A Settings link on the plugin's row of the Plugins screen, opening the Users Online screen's Settings tab.
+* FIXED: The address of a visitor arriving over IPv6 linked to a lookup that cannot read one. Every such visitor's link answered "Malformed Domain or IP", which is most of the detailed listing on a site whose host has IPv6 switched on. The lookups now go to ipinfo.io, which answers for IPv4 and IPv6 alike
+* NEW: `wp_useronline_ip_lookup_url` filters where an address is looked up, so a site can send it somewhere else — or return an empty string and keep the address as plain text with no link at all. See the FAQ
+* FIXED: Every page view read the whole table twice — dropping the visitor's previous row and counting what their address holds both filter on columns the table's only key does not start with. Keys on `user_ip` and `user_id` cover both now, and an existing install gains them on upgrade, so the per-request bookkeeping stops scanning the table as a busy site's list grows
+
 ### 4.0.0
 * FIXED: A recorded location could be a protocol-relative URL, which is an absolute one wearing a path's clothes. `https://example.com//evil.com/` parses with this site's host, passed the host check, was stored as `//evil.com/`, and came out of `esc_url()` untouched — so the public listing carried a link to somebody else's site. Leading slashes now collapse to one, on the submitted URL and on `REQUEST_URI` alike
 * FIXED: The listing withheld the location of a visitor who was in the dashboard, but published their *referrer* from inside the same branch without ever looking at it. Anyone who clicked a front-end link from an admin screen therefore published the whole admin URL — screen, post ID and `_wpnonce` — to anonymous readers, because a same-origin navigation carries the full URL under WordPress's referrer policy. The referrer is now tested in its own right, and both tests compare against the site's own admin path rather than the literal string `wp-admin`, which never matched on a site that had moved it
@@ -210,7 +237,7 @@ and PHP 7.4.
 * NEW: A `wp useronline` WP-CLI command — `list` and `count`. It reads and never writes.
 * NEW: A `useronline/v1` REST API for reading the counts and for the visitor heartbeat. The `admin-ajax.php` `wp_useronline` action is unchanged and still supported.
 * NEW: A **Users Online** block, under Widgets in the editor, showing the same listing as `[page_useronline]`. The shortcode is unchanged and still supported; the block is an addition beside it, calls the same code, and records nobody when it renders.
-* BREAKING: Requires WordPress 6.8 and PHP 8.2, up from 6.0 and 7.4.
+* BREAKING: Requires WordPress 6.8 and PHP 8.2.
 * BREAKING: Every filter the plugin fires is renamed and the old names are dropped, with no deprecation shims: `useronline_bots`, `useronline_buckets`, `useronline_custom_template`, `useronline_page`, `useronline_display_user` and `useronline_trust_proxy` all become `wp_useronline_*`. This voids the promise made in the 3.0.0 changelog that the filters were unchanged, and is why this release is 4.0.0 rather than 3.0.1.
 * BREAKING: `USERONLINE_TRUST_PROXY` is now `WP_USERONLINE_TRUST_PROXY`. A site still defining the old name silently stops trusting its proxy and starts recording the proxy's address for every visitor. See the FAQ.
 * BREAKING: The plugin has one screen, at `admin.php?page=wp-useronline` under a top-level WP-UserOnline menu, with three tabs: Users Online, Settings and Templates. The report used to be under Dashboard and the settings under Settings.
